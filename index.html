@@ -1,0 +1,1303 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>薪火数卡 · 2FA 动态验证码工具</title>
+  <meta name="description" content="薪火数卡 2FA 动态验证码在线生成工具，纯本地安全计算，支持自动提取密钥与卡密，简单易用。" />
+  <style>
+    :root {
+      /* Light Starbucks-inspired Minimalist Palette */
+      --sb-forest: #1e3932;
+      --sb-green: #00704a;
+      --sb-green-hover: #005c3c;
+      --sb-mint: #d4e9e2;
+      --sb-mint-soft: #eef7f4;
+      --sb-oat: #f7f5f0;
+      --sb-cream: #fbfaf7;
+      --sb-white: #ffffff;
+      --sb-caramel: #9a6522;
+      --sb-caramel-bg: #fdf6ec;
+      --sb-caramel-border: #f0d7b2;
+      --sb-border: #e4e0d8;
+      --sb-border-strong: #cfc9bd;
+      --sb-text: #1e3932;
+      --sb-text-secondary: #4a5c56;
+      --sb-text-muted: #6f7f79;
+      --sb-danger: #b42318;
+      --sb-danger-bg: #fef3f2;
+      --sb-danger-border: #fecdca;
+      --radius-xl: 14px;
+      --radius-lg: 10px;
+      --radius-md: 8px;
+      --radius-sm: 6px;
+      --radius-pill: 999px;
+      --shadow-card: 0 2px 6px rgba(30, 57, 50, 0.04), 0 10px 28px rgba(30, 57, 50, 0.05);
+      --font-sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Segoe UI", Roboto, sans-serif;
+      --font-mono: ui-monospace, SFMono-Regular, "SF Mono", Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html, body {
+      min-height: 100%;
+      background-color: var(--sb-oat);
+      color: var(--sb-text);
+      font-family: var(--font-sans);
+      font-size: 15px;
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* Clean Light Header */
+    .top-bar {
+      background: var(--sb-white);
+      border-top: 3px solid var(--sb-green);
+      border-bottom: 1px solid var(--sb-border);
+    }
+
+    .top-bar-inner {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 16px 20px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand-text h1 {
+      font-size: 18px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+      line-height: 1.25;
+      color: var(--sb-forest);
+    }
+
+    .brand-text p {
+      font-size: 12px;
+      color: var(--sb-text-muted);
+      margin-top: 2px;
+    }
+
+    .local-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--sb-green);
+      background: var(--sb-mint-soft);
+      border: 1px solid #c3dfd5;
+      padding: 5px 10px;
+      border-radius: var(--radius-sm);
+      white-space: nowrap;
+    }
+
+    /* Single-Column Centered Page */
+    .page {
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 22px 18px 56px;
+    }
+
+    /* Security Banner */
+    .security-bar {
+      background: var(--sb-mint-soft);
+      border: 1px solid #c3dfd5;
+      border-radius: var(--radius-lg);
+      padding: 13px 16px;
+      margin-bottom: 18px;
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      font-size: 13px;
+      color: var(--sb-forest);
+      line-height: 1.55;
+    }
+
+    .security-bar svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--sb-green);
+    }
+
+    .security-bar strong {
+      font-weight: 600;
+    }
+
+    /* Main Card */
+    .card {
+      background: var(--sb-white);
+      border: 1px solid var(--sb-border);
+      border-radius: var(--radius-xl);
+      box-shadow: var(--shadow-card);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+
+    .section {
+      padding: 22px;
+    }
+
+    .section + .section {
+      border-top: 1px solid var(--sb-border);
+    }
+
+    .section-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .step-label {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-size: 14.5px;
+      font-weight: 600;
+      color: var(--sb-forest);
+    }
+
+    .step-num {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--sb-green);
+      color: #ffffff;
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .quick-links {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .link-btn {
+      background: var(--sb-oat);
+      border: 1px solid var(--sb-border);
+      padding: 4px 10px;
+      font-size: 12px;
+      font-weight: 500;
+      color: var(--sb-text-secondary);
+      cursor: pointer;
+      border-radius: var(--radius-sm);
+      transition: all 0.15s ease;
+    }
+
+    .link-btn:hover {
+      background: var(--sb-mint-soft);
+      border-color: var(--sb-green);
+      color: var(--sb-green);
+    }
+
+    .link-btn.accent {
+      color: var(--sb-green);
+      background: var(--sb-mint-soft);
+      border-color: #c3dfd5;
+    }
+
+    .link-btn.accent:hover {
+      background: var(--sb-mint);
+    }
+
+    /* Input Area */
+    .secret-input {
+      width: 100%;
+      min-height: 84px;
+      resize: vertical;
+      border: 1.5px solid var(--sb-border-strong);
+      border-radius: var(--radius-lg);
+      background: var(--sb-cream);
+      padding: 13px 15px;
+      font-family: var(--font-mono);
+      font-size: 14px;
+      line-height: 1.55;
+      color: var(--sb-forest);
+      outline: none;
+      transition: border-color 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .secret-input::placeholder {
+      font-family: var(--font-sans);
+      color: var(--sb-text-muted);
+      font-size: 13.5px;
+    }
+
+    .secret-input:focus {
+      background: var(--sb-white);
+      border-color: var(--sb-green);
+      box-shadow: 0 0 0 3px rgba(0, 112, 74, 0.12);
+    }
+
+    .secret-input.is-valid {
+      border-color: var(--sb-green);
+      background: var(--sb-white);
+    }
+
+    .secret-input.is-error {
+      border-color: #f04438;
+      background: #fffbfa;
+    }
+
+    /* Validation & Extraction Feedback */
+    .status-box {
+      margin-top: 10px;
+      padding: 10px 13px;
+      border-radius: var(--radius-md);
+      font-size: 13px;
+      line-height: 1.5;
+      display: none;
+      align-items: flex-start;
+      gap: 8px;
+    }
+
+    .status-box.show {
+      display: flex;
+    }
+
+    .status-box.ok {
+      background: var(--sb-mint-soft);
+      border: 1px solid #b8dcd0;
+      color: var(--sb-forest);
+    }
+
+    .status-box.warn {
+      background: var(--sb-caramel-bg);
+      border: 1px solid var(--sb-caramel-border);
+      color: var(--sb-caramel);
+    }
+
+    .status-box.err {
+      background: var(--sb-danger-bg);
+      border: 1px solid var(--sb-danger-border);
+      color: var(--sb-danger);
+    }
+
+    .status-box svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+    }
+
+    .extracted-key-chip {
+      display: inline-block;
+      margin-top: 5px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      background: #ffffff;
+      border: 1px solid #b8dcd0;
+      color: var(--sb-green);
+      border-radius: var(--radius-sm);
+      padding: 1px 8px;
+      word-break: break-all;
+    }
+
+    /* Light Code Output Area */
+    .code-panel {
+      background: var(--sb-cream);
+      border: 1.5px solid var(--sb-border);
+      border-radius: var(--radius-lg);
+      padding: 24px 18px 20px;
+      text-align: center;
+      transition: all 0.2s ease;
+    }
+
+    .code-panel.active {
+      background: var(--sb-mint-soft);
+      border-color: #b8dcd0;
+      color: var(--sb-forest);
+    }
+
+    .account-meta {
+      font-size: 12.5px;
+      color: var(--sb-text-muted);
+      margin-bottom: 6px;
+      min-height: 18px;
+    }
+
+    .code-panel.active .account-meta {
+      color: var(--sb-text-secondary);
+    }
+
+    .totp-code {
+      font-family: var(--font-mono);
+      font-size: 46px;
+      font-weight: 700;
+      letter-spacing: 0.14em;
+      font-variant-numeric: tabular-nums;
+      color: var(--sb-forest);
+      line-height: 1.15;
+      margin: 6px 0 14px;
+      user-select: text;
+      cursor: pointer;
+      transition: color 0.15s ease, transform 0.1s ease;
+    }
+
+    .totp-code.placeholder {
+      color: #cfc9bd;
+      cursor: default;
+      user-select: none;
+    }
+
+    .totp-code.urgent {
+      color: #b45309;
+    }
+
+    .totp-code:active:not(.placeholder) {
+      transform: scale(0.985);
+    }
+
+    .countdown-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12.5px;
+      color: var(--sb-text-muted);
+      margin-bottom: 8px;
+      gap: 8px;
+    }
+
+    .code-panel.active .countdown-row {
+      color: var(--sb-text-secondary);
+    }
+
+    .code-panel.active .countdown-row strong {
+      color: var(--sb-forest);
+    }
+
+    .countdown-row strong {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .countdown-row.urgent,
+    .countdown-row.urgent strong {
+      color: #b45309 !important;
+    }
+
+    .progress-track {
+      width: 100%;
+      height: 6px;
+      background: var(--sb-border);
+      border-radius: var(--radius-pill);
+      overflow: hidden;
+    }
+
+    .code-panel.active .progress-track {
+      background: #d4e9e2;
+    }
+
+    .progress-fill {
+      height: 100%;
+      width: 0%;
+      background: var(--sb-green);
+      border-radius: var(--radius-pill);
+      transition: width 0.25s linear, background-color 0.2s ease;
+    }
+
+    .progress-fill.urgent {
+      background: #d97706;
+    }
+
+    /* Action Buttons */
+    .actions {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr auto;
+      gap: 10px;
+      margin-top: 16px;
+    }
+
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      height: 44px;
+      padding: 0 16px;
+      border-radius: var(--radius-md);
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1.5px solid transparent;
+      transition: all 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:disabled {
+      opacity: 0.42;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--sb-green);
+      color: #ffffff;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: var(--sb-green-hover);
+    }
+
+    .btn-primary.copied {
+      background: var(--sb-forest);
+    }
+
+    .btn-secondary {
+      background: var(--sb-white);
+      color: var(--sb-forest);
+      border-color: var(--sb-forest);
+    }
+
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--sb-mint-soft);
+    }
+
+    .btn-ghost {
+      background: transparent;
+      color: var(--sb-text-muted);
+      border-color: var(--sb-border-strong);
+      padding: 0 16px;
+    }
+
+    .btn-ghost:hover:not(:disabled) {
+      color: var(--sb-danger);
+      border-color: var(--sb-danger-border);
+      background: var(--sb-danger-bg);
+    }
+
+    .time-note {
+      margin-top: 11px;
+      font-size: 12px;
+      color: var(--sb-text-muted);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .time-note .synced {
+      color: var(--sb-green);
+      font-weight: 500;
+    }
+
+    .time-note .warn {
+      color: var(--sb-caramel);
+    }
+
+    /* Beginner Guide */
+    .guide-card {
+      background: var(--sb-white);
+      border: 1px solid var(--sb-border);
+      border-radius: var(--radius-xl);
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    .guide-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--sb-forest);
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .guide-title::before {
+      content: "";
+      width: 4px;
+      height: 15px;
+      border-radius: 2px;
+      background: var(--sb-green);
+      display: inline-block;
+    }
+
+    .steps-list {
+      list-style: none;
+      display: grid;
+      gap: 12px;
+    }
+
+    .steps-list li {
+      display: flex;
+      align-items: flex-start;
+      gap: 12px;
+      font-size: 13.5px;
+      color: var(--sb-text-secondary);
+    }
+
+    .steps-list .badge {
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: var(--sb-mint);
+      color: var(--sb-forest);
+      font-size: 12px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .steps-list strong {
+      color: var(--sb-forest);
+      font-weight: 600;
+    }
+
+    /* FAQ */
+    .faq-group {
+      margin-top: 18px;
+      padding-top: 16px;
+      border-top: 1px solid var(--sb-border);
+      display: grid;
+      gap: 8px;
+    }
+
+    .faq-item {
+      border: 1px solid var(--sb-border);
+      border-radius: var(--radius-md);
+      background: var(--sb-cream);
+      padding: 11px 14px;
+    }
+
+    .faq-item summary {
+      font-size: 13.5px;
+      font-weight: 600;
+      color: var(--sb-forest);
+      cursor: pointer;
+      list-style: none;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .faq-item summary::-webkit-details-marker {
+      display: none;
+    }
+
+    .faq-item summary::after {
+      content: "+";
+      font-size: 17px;
+      color: var(--sb-green);
+      font-weight: 500;
+      line-height: 1;
+    }
+
+    .faq-item[open] summary::after {
+      content: "−";
+    }
+
+    .faq-item p {
+      margin-top: 8px;
+      font-size: 13px;
+      color: var(--sb-text-secondary);
+      line-height: 1.65;
+    }
+
+    /* Footer */
+    .footer {
+      text-align: center;
+      font-size: 12px;
+      color: var(--sb-text-muted);
+      line-height: 1.75;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 24px;
+      transform: translateX(-50%) translateY(16px);
+      background: var(--sb-forest);
+      color: #ffffff;
+      font-size: 13px;
+      padding: 10px 16px;
+      border-radius: var(--radius-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 100;
+      box-shadow: 0 8px 22px rgba(30, 57, 50, 0.28);
+      white-space: nowrap;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 520px) {
+      .top-bar-inner {
+        padding: 14px 16px;
+      }
+      .page {
+        padding: 16px 14px 44px;
+      }
+      .section {
+        padding: 18px 16px;
+      }
+      .totp-code {
+        font-size: 38px;
+      }
+      .actions {
+        grid-template-columns: 1fr 1fr;
+      }
+      .actions .btn-primary {
+        grid-column: 1 / -1;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Light Minimalist Top Header -->
+  <header class="top-bar">
+    <div class="top-bar-inner">
+      <div class="brand-text">
+        <h1>薪火数卡</h1>
+        <p>2FA 动态验证码工具</p>
+      </div>
+      <span class="local-badge" title="所有计算均在您的浏览器本地完成">
+        <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <rect x="3" y="11" width="18" height="11" rx="2" ry="2"></rect>
+          <path d="M7 11V7a5 5 0 0 1 10 0v4"></path>
+        </svg>
+        本机安全计算
+      </span>
+    </div>
+  </header>
+
+  <main class="page">
+    <!-- Clear Security Notice -->
+    <section class="security-bar" aria-label="安全说明">
+      <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+      </svg>
+      <div>
+        <strong>安全说明：</strong>验证码完全在您的电脑/手机本地计算，<strong>密钥绝不上传服务器，也不会被保存</strong>。请勿在网吧或他人设备上使用；用完点击「清空」或关闭网页即自动销毁。
+      </div>
+    </section>
+
+    <!-- Core Tool Card -->
+    <section class="card" aria-label="验证码生成器">
+      <!-- Step 1: Secret Input -->
+      <div class="section">
+        <div class="section-head">
+          <label for="secretInput" class="step-label">
+            <span class="step-num">1</span>
+            粘贴密钥或整段卡密
+          </label>
+          <div class="quick-links">
+            <button type="button" class="link-btn" id="pasteBtn">粘贴</button>
+            <button type="button" class="link-btn accent" id="demoBtn">填入示例</button>
+          </div>
+        </div>
+
+        <textarea
+          id="secretInput"
+          class="secret-input"
+          spellcheck="false"
+          autocomplete="off"
+          autocapitalize="characters"
+          placeholder="直接粘贴 2FA 密钥（16位/32位）、整段卡密（如 账号----密码----密钥），或 otpauth:// 链接，系统会自动提取…"
+        ></textarea>
+
+        <div id="statusBox" class="status-box" role="status" aria-live="polite"></div>
+      </div>
+
+      <!-- Step 2: Code Display -->
+      <div class="section">
+        <div class="section-head">
+          <span class="step-label">
+            <span class="step-num">2</span>
+            复制 6 位动态验证码
+          </span>
+          <span style="font-size: 12px; color: var(--sb-text-muted);">每 30 秒自动刷新</span>
+        </div>
+
+        <div id="codePanel" class="code-panel">
+          <div id="accountMeta" class="account-meta">粘贴密钥后，下方会自动显示验证码</div>
+          <div id="totpCode" class="totp-code placeholder" title="点击复制验证码">--- ---</div>
+
+          <div id="countdownRow" class="countdown-row">
+            <span id="countdownText">等待输入密钥</span>
+            <span id="countdownTip"></span>
+          </div>
+          <div class="progress-track">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="button" id="copyBtn" class="btn btn-primary" disabled>
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+              <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+            </svg>
+            <span id="copyBtnText">复制验证码</span>
+          </button>
+
+          <button type="button" id="syncBtn" class="btn btn-secondary">
+            <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10"></circle>
+              <polyline points="12 6 12 12 16 14"></polyline>
+            </svg>
+            <span id="syncBtnText">校准时间</span>
+          </button>
+
+          <button type="button" id="clearBtn" class="btn btn-ghost" disabled>清空</button>
+        </div>
+
+        <div class="time-note">
+          <span id="timeStatus">当前使用本机时间（如提示验证码错误，请点「校准时间」）</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- Beginner Guide -->
+    <section class="guide-card" aria-label="小白使用指引">
+      <h2 class="guide-title">3 步轻松上手（新手必看）</h2>
+      <ol class="steps-list">
+        <li>
+          <span class="badge">1</span>
+          <div><strong>复制发给你的密钥</strong>：不用区分大小写，也不用手动删空格；哪怕是一整段包含账号密码的卡密，也可以直接全部复制。</div>
+        </li>
+        <li>
+          <span class="badge">2</span>
+          <div><strong>粘贴到上方输入框</strong>：页面会自动识别里面的 2FA 密钥，立刻算出 6 位数字验证码。</div>
+        </li>
+        <li>
+          <span class="badge">3</span>
+          <div><strong>复制并填入登录页</strong>：点「复制验证码」填进网站即可。如果倒计时<strong>不足 5 秒</strong>，建议等它刷新出新的一组再填，避免过期。</div>
+        </li>
+      </ol>
+
+      <div class="faq-group">
+        <details class="faq-item">
+          <summary>为什么网站提示“验证码错误”？</summary>
+          <p>最常见原因有 3 个：① 电脑或手机系统时间不准，请点击上方<strong>「校准时间」</strong>；② 验证码刚好在 30 秒交界处过期了，等新的一组出来再填；③ 密钥复制不完整（漏了开头或结尾的字母）。</p>
+        </details>
+        <details class="faq-item">
+          <summary>什么样的密钥才是正确的格式？</summary>
+          <p>谷歌 2FA 密钥（Base32 格式）通常为 <strong>16 位或 32 位</strong>，只包含英文字母 <strong>A–Z</strong> 和数字 <strong>2–7</strong>，绝不会出现数字 0、1、8、9 或中文符号。如果格式不对，输入框下方会直接提醒您。</p>
+        </details>
+        <details class="faq-item">
+          <summary>点击「校准时间」会泄露我的密钥吗？</summary>
+          <p>不会。「校准时间」只会向服务器获取当前的标准北京时间/UTC 时间，用来修正设备时钟误差，整个过程<strong>不会发送</strong>您输入的任何密钥或验证码。</p>
+        </details>
+      </div>
+    </section>
+
+    <footer class="footer">
+      薪火数卡 · 纯前端本地运行，不保存任何用户数据<br />
+      重要账号建议同时备份好原始 2FA 密钥
+    </footer>
+  </main>
+
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    (function () {
+      "use strict";
+
+      /* =====================================================================
+         1. Pure JS SHA-1, HMAC-SHA1, Base32 & TOTP (RFC 6238)
+         ===================================================================== */
+      const BASE32_ALPHABET = "ABCDEFGHIJKLMNOPQRSTUVWXYZ234567";
+
+      function base32Decode(str) {
+        const clean = str.toUpperCase().replace(/=+$/, "");
+        let bits = 0;
+        let value = 0;
+        const output = [];
+        for (let i = 0; i < clean.length; i++) {
+          const idx = BASE32_ALPHABET.indexOf(clean[i]);
+          if (idx === -1) throw new Error("Invalid Base32 character: " + clean[i]);
+          value = (value << 5) | idx;
+          bits += 5;
+          if (bits >= 8) {
+            output.push((value >>> (bits - 8)) & 0xff);
+            bits -= 8;
+          }
+        }
+        return new Uint8Array(output);
+      }
+
+      function sha1(bytes) {
+        const len = bytes.length;
+        const bitLen = len * 8;
+        const paddedLen = Math.ceil((len + 9) / 64) * 64;
+        const buf = new Uint8Array(paddedLen);
+        buf.set(bytes);
+        buf[len] = 0x80;
+
+        const view = new DataView(buf.buffer);
+        view.setUint32(paddedLen - 8, Math.floor(bitLen / 0x100000000), false);
+        view.setUint32(paddedLen - 4, bitLen >>> 0, false);
+
+        let h0 = 0x67452301, h1 = 0xefcdab89, h2 = 0x98badcfe, h3 = 0x10325476, h4 = 0xc3d2e1f0;
+        const w = new Uint32Array(80);
+
+        for (let offset = 0; offset < paddedLen; offset += 64) {
+          for (let i = 0; i < 16; i++) w[i] = view.getUint32(offset + i * 4, false);
+          for (let i = 16; i < 80; i++) {
+            const x = w[i - 3] ^ w[i - 8] ^ w[i - 14] ^ w[i - 16];
+            w[i] = ((x << 1) | (x >>> 31)) >>> 0;
+          }
+          let a = h0, b = h1, c = h2, d = h3, e = h4;
+          for (let i = 0; i < 80; i++) {
+            let f, k;
+            if (i < 20) { f = (b & c) | (~b & d); k = 0x5a827999; }
+            else if (i < 40) { f = b ^ c ^ d; k = 0x6ed9eba1; }
+            else if (i < 60) { f = (b & c) | (b & d) | (c & d); k = 0x8f1bbcdc; }
+            else { f = b ^ c ^ d; k = 0xca62c1d6; }
+            const temp = ((((a << 5) | (a >>> 27)) >>> 0) + f + e + k + w[i]) >>> 0;
+            e = d; d = c; c = ((b << 30) | (b >>> 2)) >>> 0; b = a; a = temp;
+          }
+          h0 = (h0 + a) >>> 0; h1 = (h1 + b) >>> 0; h2 = (h2 + c) >>> 0; h3 = (h3 + d) >>> 0; h4 = (h4 + e) >>> 0;
+        }
+
+        const out = new Uint8Array(20);
+        const outView = new DataView(out.buffer);
+        outView.setUint32(0, h0, false); outView.setUint32(4, h1, false);
+        outView.setUint32(8, h2, false); outView.setUint32(12, h3, false);
+        outView.setUint32(16, h4, false);
+        return out;
+      }
+
+      function hmacSha1(keyBytes, msgBytes) {
+        const blockSize = 64;
+        let k = keyBytes.length > blockSize ? sha1(keyBytes) : keyBytes;
+        const keyBlock = new Uint8Array(blockSize);
+        keyBlock.set(k);
+        const oPad = new Uint8Array(blockSize + 20);
+        const iPad = new Uint8Array(blockSize + msgBytes.length);
+        for (let i = 0; i < blockSize; i++) {
+          oPad[i] = keyBlock[i] ^ 0x5c;
+          iPad[i] = keyBlock[i] ^ 0x36;
+        }
+        iPad.set(msgBytes, blockSize);
+        oPad.set(sha1(iPad), blockSize);
+        return sha1(oPad);
+      }
+
+      function generateTOTP(base32Secret, timeMs, period = 30, digits = 6) {
+        const key = base32Decode(base32Secret);
+        const counter = Math.floor(timeMs / 1000 / period);
+        const msg = new Uint8Array(8);
+        const view = new DataView(msg.buffer);
+        view.setUint32(0, Math.floor(counter / 0x100000000), false);
+        view.setUint32(4, counter >>> 0, false);
+        const hmac = hmacSha1(key, msg);
+        const offset = hmac[hmac.length - 1] & 0x0f;
+        const binCode =
+          ((hmac[offset] & 0x7f) << 24) |
+          ((hmac[offset + 1] & 0xff) << 16) |
+          ((hmac[offset + 2] & 0xff) << 8) |
+          (hmac[offset + 3] & 0xff);
+        return String(binCode % Math.pow(10, digits)).padStart(digits, "0");
+      }
+
+      function maskKey(key) {
+        return key.length <= 8 ? key : key.slice(0, 4) + " •••• " + key.slice(-4);
+      }
+
+      function parseInput(rawText) {
+        const raw = (rawText || "").trim();
+        if (!raw) return { status: "empty" };
+
+        const otpMatch = raw.match(/otpauth:\/\/totp\/[^\r\n]+/i);
+        if (otpMatch) {
+          try {
+            const url = new URL(otpMatch[0].trim());
+            const secret = (url.searchParams.get("secret") || "").replace(/[\s-]/g, "").toUpperCase();
+            const issuer = url.searchParams.get("issuer") || "";
+            const label = decodeURIComponent(url.pathname.replace(/^\/+/, ""));
+            const accountLabel = issuer && !label.includes(issuer) ? `${issuer} (${label})` : (label || issuer);
+            const digits = parseInt(url.searchParams.get("digits") || "6", 10) || 6;
+            const period = parseInt(url.searchParams.get("period") || "30", 10) || 30;
+            if (!secret) {
+              return { status: "error", message: "识别到了 otpauth:// 链接，但里面缺少 secret= 密钥参数，请检查链接是否完整。" };
+            }
+            return validateExtracted(secret, "已从 otpauth 链接自动提取", accountLabel, period, digits);
+          } catch (_) {}
+        }
+
+        const compact = raw.replace(/[\s\-_]/g, "").toUpperCase();
+        if (/^[A-Z0-9=]+$/i.test(compact) && !raw.includes("----") && !raw.includes("\n")) {
+          return validateExtracted(compact, "直接输入", "", 30, 6);
+        }
+
+        const labelRegex = /(?:secret|2fa|totp|otp|密钥|双重验证|谷歌验证)[\s:=：\-]+([A-Za-z2-7][A-Za-z2-7\s\-]{13,64})/i;
+        const labelMatch = raw.match(labelRegex);
+        if (labelMatch) {
+          const candidate = labelMatch[1].replace(/[\s\-]/g, "").toUpperCase();
+          if (/^[A-Z2-7]+=*$/.test(candidate) && candidate.replace(/=+$/, "").length >= 16) {
+            return validateExtracted(candidate, "已从文本中自动提取", "", 30, 6);
+          }
+        }
+
+        const segments = raw.split(/----|\||\t|\r?\n|[,;，；]/).map((s) => s.trim()).filter(Boolean);
+        const candidates = [];
+        for (const seg of segments) {
+          const segClean = seg.replace(/[\s\-]/g, "").toUpperCase();
+          if (/^[A-Z2-7]{16,64}=*$/.test(segClean)) {
+            candidates.push(segClean);
+            continue;
+          }
+          for (const tok of seg.split(/\s+/)) {
+            const tokClean = tok.replace(/-/g, "").toUpperCase();
+            if (/^[A-Z2-7]{16,64}=*$/.test(tokClean)) candidates.push(tokClean);
+          }
+        }
+
+        if (candidates.length > 0) {
+          candidates.sort((a, b) => {
+            const score = (s) => {
+              const pure = s.replace(/=+$/, "");
+              let sc = pure.length === 32 ? 30 : pure.length === 16 ? 25 : 10;
+              if (/[A-Z]/.test(pure) && /[2-7]/.test(pure)) sc += 15;
+              return sc;
+            };
+            return score(b) - score(a);
+          });
+          return validateExtracted(candidates[0], "已从卡密内容自动提取", "", 30, 6);
+        }
+
+        return {
+          status: "error",
+          message: "未能从粘贴的内容中识别出有效的 2FA 密钥。请确认其中包含 16 位或 32 位 Base32 密钥（仅含字母 A–Z 和数字 2–7）。"
+        };
+      }
+
+      function validateExtracted(secret, sourceLabel, accountLabel, period, digits) {
+        const noPad = secret.replace(/=+$/, "");
+        const invalidChars = noPad.match(/[^A-Z2-7]/g);
+        if (invalidChars) {
+          const uniqueBad = [...new Set(invalidChars)].slice(0, 6).join("、");
+          const hasConfusable = /[0189]/.test(uniqueBad);
+          return {
+            status: "error",
+            message:
+              `密钥格式有误：包含不支持的字符（${uniqueBad}）。` +
+              (hasConfusable
+                ? "谷歌 2FA 密钥只含字母 A–Z 和数字 2–7，不会出现 0、1、8、9（请检查是否把字母 O 输成数字 0，或把字母 I 输成数字 1）。"
+                : "请只粘贴英文字母 A–Z 和数字 2–7 组成的密钥。")
+          };
+        }
+        if (noPad.length < 16) {
+          return {
+            status: "error",
+            message: `密钥长度不足（当前仅 ${noPad.length} 位）。常见的 2FA 密钥为 16 位或 32 位，请检查是否复制漏了开头或结尾的字符。`
+          };
+        }
+        const isNonStandardLen = noPad.length !== 16 && noPad.length !== 32 && noPad.length !== 26 && noPad.length !== 52;
+        return {
+          status: isNonStandardLen ? "warn" : "ok",
+          secret: noPad,
+          sourceLabel,
+          accountLabel,
+          period,
+          digits,
+          message: isNonStandardLen
+            ? `${sourceLabel}（${noPad.length} 位密钥，长度非常见 16/32 位，如验证码不对请核对是否多粘了字符）`
+            : `${sourceLabel} · ${noPad.length} 位有效密钥`
+        };
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+      }
+
+      async function copyText(text) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            return true;
+          } catch (_) {}
+        }
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = text;
+          ta.setAttribute("readonly", "");
+          ta.style.position = "fixed";
+          ta.style.left = "-9999px";
+          ta.style.top = "0";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          ta.setSelectionRange(0, text.length);
+          const ok = document.execCommand("copy");
+          document.body.removeChild(ta);
+          return ok;
+        } catch (_) {
+          return false;
+        }
+      }
+
+      const secretInput = document.getElementById("secretInput");
+      const statusBox = document.getElementById("statusBox");
+      const codePanel = document.getElementById("codePanel");
+      const accountMeta = document.getElementById("accountMeta");
+      const totpCodeEl = document.getElementById("totpCode");
+      const countdownRow = document.getElementById("countdownRow");
+      const countdownText = document.getElementById("countdownText");
+      const countdownTip = document.getElementById("countdownTip");
+      const progressFill = document.getElementById("progressFill");
+      const copyBtn = document.getElementById("copyBtn");
+      const copyBtnText = document.getElementById("copyBtnText");
+      const syncBtn = document.getElementById("syncBtn");
+      const syncBtnText = document.getElementById("syncBtnText");
+      const clearBtn = document.getElementById("clearBtn");
+      const pasteBtn = document.getElementById("pasteBtn");
+      const demoBtn = document.getElementById("demoBtn");
+      const timeStatus = document.getElementById("timeStatus");
+      const toastEl = document.getElementById("toast");
+
+      let activeSecret = "";
+      let activePeriod = 30;
+      let activeDigits = 6;
+      let activeAccountLabel = "";
+      let currentCode = "";
+      let timeOffsetMs = 0;
+      let isDemoKey = false;
+      let toastTimer = null;
+      let copyResetTimer = null;
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add("show");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2000);
+      }
+
+      function renderStatus(parsed) {
+        secretInput.classList.remove("is-valid", "is-error");
+        statusBox.className = "status-box";
+        statusBox.innerHTML = "";
+        if (parsed.status === "empty") return;
+
+        const iconOk = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"></polyline></svg>';
+        const iconWarn = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"></circle><line x1="12" y1="8" x2="12" y2="12"></line><line x1="12" y1="16" x2="12.01" y2="16"></line></svg>';
+
+        if (parsed.status === "error") {
+          secretInput.classList.add("is-error");
+          statusBox.classList.add("show", "err");
+          statusBox.innerHTML = `${iconWarn}<div>${escapeHtml(parsed.message)}</div>`;
+          return;
+        }
+
+        secretInput.classList.add("is-valid");
+        statusBox.classList.add("show", parsed.status === "warn" ? "warn" : "ok");
+        const chipHtml = parsed.sourceLabel !== "直接输入"
+          ? `<br><span class="extracted-key-chip">${escapeHtml(maskKey(parsed.secret))}</span>`
+          : "";
+        statusBox.innerHTML = `${parsed.status === "warn" ? iconWarn : iconOk}<div>${escapeHtml(parsed.message)}${chipHtml}</div>`;
+      }
+
+      function formatCode(code) {
+        return code.length === 6 ? code.slice(0, 3) + " " + code.slice(3) : code;
+      }
+
+      function updateDisplay() {
+        if (!activeSecret) {
+          currentCode = "";
+          codePanel.classList.remove("active");
+          totpCodeEl.textContent = "--- ---";
+          totpCodeEl.classList.add("placeholder");
+          totpCodeEl.classList.remove("urgent");
+          accountMeta.textContent = "粘贴密钥后，下方会自动显示验证码";
+          countdownRow.classList.remove("urgent");
+          countdownText.textContent = "等待输入密钥";
+          countdownTip.textContent = "";
+          progressFill.style.width = "0%";
+          progressFill.classList.remove("urgent");
+          copyBtn.disabled = true;
+          clearBtn.disabled = secretInput.value.length === 0;
+          return;
+        }
+
+        const nowMs = Date.now() + timeOffsetMs;
+        const code = generateTOTP(activeSecret, nowMs, activePeriod, activeDigits);
+        currentCode = code;
+
+        const elapsedInPeriod = (nowMs / 1000) % activePeriod;
+        const remainingSec = Math.ceil(activePeriod - elapsedInPeriod);
+        const pct = Math.max(0, Math.min(100, ((activePeriod - elapsedInPeriod) / activePeriod) * 100));
+        const isUrgent = remainingSec <= 5;
+
+        codePanel.classList.add("active");
+        totpCodeEl.textContent = formatCode(code);
+        totpCodeEl.classList.remove("placeholder");
+        totpCodeEl.classList.toggle("urgent", isUrgent);
+
+        if (isDemoKey) {
+          accountMeta.textContent = "演示测试密钥（仅供体验，切勿用于真实账号）";
+        } else if (activeAccountLabel) {
+          accountMeta.textContent = "账号：" + activeAccountLabel;
+        } else {
+          accountMeta.textContent = "点击下方数字或按钮即可复制";
+        }
+
+        countdownRow.classList.toggle("urgent", isUrgent);
+        countdownText.innerHTML = `还剩 <strong>${remainingSec} 秒</strong> 自动刷新`;
+        countdownTip.textContent = isUrgent ? "即将刷新，建议稍等新码" : "";
+
+        progressFill.style.width = pct.toFixed(2) + "%";
+        progressFill.classList.toggle("urgent", isUrgent);
+
+        copyBtn.disabled = false;
+        clearBtn.disabled = false;
+      }
+
+      function handleInputChange() {
+        const parsed = parseInput(secretInput.value);
+        renderStatus(parsed);
+        if (parsed.status === "ok" || parsed.status === "warn") {
+          activeSecret = parsed.secret;
+          activePeriod = parsed.period || 30;
+          activeDigits = parsed.digits || 6;
+          activeAccountLabel = parsed.accountLabel || "";
+        } else {
+          activeSecret = "";
+          activeAccountLabel = "";
+          isDemoKey = false;
+        }
+        updateDisplay();
+      }
+
+      async function copyCode() {
+        if (!currentCode) return;
+        const copied = await copyText(currentCode);
+        if (copied) {
+          copyBtn.classList.add("copied");
+          copyBtnText.textContent = "已复制 ✓";
+          showToast("验证码已复制：" + currentCode);
+          clearTimeout(copyResetTimer);
+          copyResetTimer = setTimeout(() => {
+            copyBtn.classList.remove("copied");
+            copyBtnText.textContent = "复制验证码";
+          }, 1800);
+        } else {
+          try {
+            const range = document.createRange();
+            range.selectNodeContents(totpCodeEl);
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(range);
+          } catch (_) {}
+          showToast("预览沙盒限制自动复制，已为你选中，按 Ctrl+C 即可复制");
+        }
+      }
+
+      async function syncTime() {
+        syncBtn.disabled = true;
+        syncBtnText.textContent = "校准中…";
+        try {
+          let offset = null;
+          if (window.location.protocol === "http:" || window.location.protocol === "https:") {
+            try {
+              const t0 = Date.now();
+              const res = await fetch(window.location.href, { method: "HEAD", cache: "no-store" });
+              const t1 = Date.now();
+              const dateHeader = res.headers.get("Date");
+              if (dateHeader) {
+                const serverMs = new Date(dateHeader).getTime();
+                if (!Number.isNaN(serverMs)) offset = serverMs + Math.round((t1 - t0) / 2) - t1;
+              }
+            } catch (_) {}
+          }
+
+          if (offset === null) {
+            timeStatus.innerHTML = '<span class="warn">当前为本地预览环境，部署到 GitHub Pages 后将自动通过本站服务器时间校准</span>';
+            showToast("本地预览模式，部署上线后即可自动校准");
+          } else {
+            timeOffsetMs = offset;
+            const sec = (offset / 1000).toFixed(1);
+            const sign = offset >= 0 ? "+" : "";
+            timeStatus.innerHTML = Math.abs(offset / 1000) < 1.0
+              ? `<span class="synced">✓ 时间已校准：本机时间非常准确（偏差 ${sec} 秒）</span>`
+              : `<span class="synced">✓ 时间已校准：已自动修正 ${sign}${sec} 秒偏差</span>`;
+            showToast("时间校准完成");
+            updateDisplay();
+          }
+        } catch (_) {
+          timeStatus.innerHTML = '<span class="warn">时间校准失败，请检查网络或确认设备已开启“自动设置时间”</span>';
+          showToast("校准失败，请检查网络");
+        } finally {
+          syncBtn.disabled = false;
+          syncBtnText.textContent = "校准时间";
+        }
+      }
+
+      function clearAll() {
+        secretInput.value = "";
+        activeSecret = "";
+        activeAccountLabel = "";
+        currentCode = "";
+        isDemoKey = false;
+        renderStatus({ status: "empty" });
+        updateDisplay();
+        secretInput.focus();
+        showToast("已清空密钥");
+      }
+
+      secretInput.addEventListener("input", () => { isDemoKey = false; handleInputChange(); });
+      copyBtn.addEventListener("click", copyCode);
+      totpCodeEl.addEventListener("click", () => { if (currentCode) copyCode(); });
+      syncBtn.addEventListener("click", syncTime);
+      clearBtn.addEventListener("click", clearAll);
+
+      pasteBtn.addEventListener("click", async () => {
+        try {
+          if (navigator.clipboard && navigator.clipboard.readText) {
+            const text = await navigator.clipboard.readText();
+            if (text) {
+              isDemoKey = false;
+              secretInput.value = text;
+              handleInputChange();
+              showToast("已粘贴并识别");
+              return;
+            }
+          }
+          secretInput.focus();
+          showToast("请直接在输入框按 Ctrl+V / 长按粘贴");
+        } catch (_) {
+          secretInput.focus();
+          showToast("浏览器限制自动读取，请直接按 Ctrl+V / 长按粘贴");
+        }
+      });
+
+      demoBtn.addEventListener("click", () => {
+        secretInput.value = "demo@xinhuo.example----Pass1234----JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
+        isDemoKey = true;
+        handleInputChange();
+        showToast("已填入卡密示例，并自动提取密钥");
+      });
+
+      window.addEventListener("pagehide", () => {
+        secretInput.value = "";
+        activeSecret = "";
+        currentCode = "";
+      });
+
+      setInterval(() => { if (activeSecret) updateDisplay(); }, 250);
+      updateDisplay();
+    })();
+  </script>
+</body>
+</html>
