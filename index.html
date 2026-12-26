@@ -687,7 +687,7 @@
         <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
       </svg>
       <div>
-        <strong>安全说明：</strong>验证码完全在您的电脑/手机本地计算，<strong>密钥绝不上传服务器，也不会被保存</strong>。请勿在网吧或他人设备上使用；用完点击「清空」或关闭网页即自动销毁。
+        <strong>安全说明：</strong>验证码完全在您的电脑/手机本地计算，<strong>密钥绝不上传服务器，也不会被保存</strong>。用完点击「清空」或关闭网页即自动销毁。
       </div>
     </section>
 
@@ -702,7 +702,6 @@
           </label>
           <div class="quick-links">
             <button type="button" class="link-btn" id="pasteBtn">粘贴</button>
-            <button type="button" class="link-btn accent" id="demoBtn">填入示例</button>
           </div>
         </div>
 
@@ -712,7 +711,7 @@
           spellcheck="false"
           autocomplete="off"
           autocapitalize="characters"
-          placeholder="直接粘贴 2FA 密钥（16位/32位）、整段卡密（如 账号----密码----密钥），或 otpauth:// 链接，系统会自动提取…"
+          placeholder="直接粘贴 2FA 密钥（16位/32位），系统会自动提取…"
         ></textarea>
 
         <div id="statusBox" class="status-box" role="status" aria-live="polite"></div>
@@ -1064,7 +1063,6 @@
       const syncBtnText = document.getElementById("syncBtnText");
       const clearBtn = document.getElementById("clearBtn");
       const pasteBtn = document.getElementById("pasteBtn");
-      const demoBtn = document.getElementById("demoBtn");
       const timeStatus = document.getElementById("timeStatus");
       const toastEl = document.getElementById("toast");
 
@@ -1280,13 +1278,6 @@
           secretInput.focus();
           showToast("浏览器限制自动读取，请直接按 Ctrl+V / 长按粘贴");
         }
-      });
-
-      demoBtn.addEventListener("click", () => {
-        secretInput.value = "demo@xinhuo.example----Pass1234----JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
-        isDemoKey = true;
-        handleInputChange();
-        showToast("已填入卡密示例，并自动提取密钥");
       });
 
       window.addEventListener("pagehide", () => {
